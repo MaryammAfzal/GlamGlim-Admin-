@@ -31,6 +31,7 @@ type Product = {
   image?: string;
   inventory?: number;
   isPublished?: boolean;
+  badge?: string;
 };
 
 type VariantGroup = {
@@ -200,7 +201,7 @@ export default function AdminPortal() {
  // PRODUCT SEARCH & FILTER
 const [productSearch, setProductSearch] = useState("");
 const [productFilter, setProductFilter] = useState<
-  "all" | "soldOut" | "lowStock"
+  "all" | "soldOut" | "lowStock" | "freeGift"
 >("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -282,6 +283,7 @@ const [productFilter, setProductFilter] = useState<
           isPublished: p.is_published,
           shortDescription: p.short_description,
           description: p.description,
+          badge: p.badge || "",
         }))
       );
     }
@@ -453,7 +455,9 @@ const filteredProducts = products.filter((product) => {
     product.name,
     product.category,
     product.subcategory,
+    product.badge,
   ]
+    .filter(Boolean)
     .join(" ")
     .toLowerCase();
 
@@ -467,7 +471,9 @@ const filteredProducts = products.filter((product) => {
       ? true
       : productFilter === "soldOut"
       ? inventory === 0
-      : inventory > 0 && inventory < 3;
+      : productFilter === "lowStock"
+      ? inventory > 0 && inventory < 3
+      : (product.badge?.trim().toLowerCase() === "free gift");
 
   return matchesSearch && matchesFilter;
 });
@@ -1110,6 +1116,8 @@ const filteredProducts = products.filter((product) => {
           data.short_description,
         description:
           data.description,
+        badge:
+          data.badge || productForm.badge || "",
       },
       ...prev,
     ]);
@@ -1213,6 +1221,9 @@ const filteredProducts = products.filter((product) => {
               selectedProduct.subcategory,
             description:
               selectedProduct.description ??
+              "",
+            badge:
+              selectedProduct.badge ??
               "",
           })
           .eq(
@@ -1326,6 +1337,9 @@ const filteredProducts = products.filter((product) => {
             imageUrl,
           description:
             selectedProduct.description ??
+            "",
+          badge:
+            selectedProduct.badge ??
             "",
         };
 
@@ -2099,6 +2113,24 @@ const filteredProducts = products.filter((product) => {
         )
       </button>
 
+      <button
+        type="button"
+        onClick={() => setProductFilter("freeGift")}
+        className={`px-4 py-2.5 rounded-lg text-sm font-medium border transition ${
+          productFilter === "freeGift"
+            ? "bg-[#5B1A1A] text-white border-[#5B1A1A]"
+            : "bg-white text-gray-600 border-[#E5D9D0] hover:bg-[#F5EDE8]"
+        }`}
+      >
+        Free Gifts (
+        {
+          products.filter(
+            (p) => p.badge?.trim().toLowerCase() === "free gift"
+          ).length
+        }
+        )
+      </button>
+
     </div>
   </div>
 </div>
@@ -2175,10 +2207,21 @@ const filteredProducts = products.filter((product) => {
                           </div>
 
                           <div>
-                            <p className="font-semibold">
+                            <p className="font-semibold flex items-center gap-2">
                               {
                                 p.name
                               }
+                              {p.badge && (
+                                <span
+                                  className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
+                                    p.badge.toLowerCase() === "free gift"
+                                      ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                                      : "bg-[#5B1A1A]/10 text-[#5B1A1A]"
+                                  }`}
+                                >
+                                  {p.badge}
+                                </span>
+                              )}
                             </p>
 
                            <p className="text-sm text-gray-500">
@@ -2511,17 +2554,25 @@ const filteredProducts = products.filter((product) => {
                                           )}
                                         </div>
 
-                                        <p className="text-gray-600 whitespace-nowrap">
-                                          Rs{" "}
-                                          {(
-                                            Number(
-                                              item.price
-                                            ) *
-                                            Number(
-                                              item.quantity
-                                            )
-                                          ).toLocaleString()}
-                                        </p>
+                                        <div className="text-right whitespace-nowrap">
+                                          {Number(item.price) === 0 || item.name.toLowerCase().includes("free gift") ? (
+                                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                              FREE GIFT
+                                            </span>
+                                          ) : (
+                                            <p className="text-gray-600">
+                                              Rs{" "}
+                                              {(
+                                                Number(
+                                                  item.price
+                                                ) *
+                                                Number(
+                                                  item.quantity
+                                                )
+                                              ).toLocaleString()}
+                                            </p>
+                                          )}
+                                        </div>
                                       </div>
                                     );
                                   }
@@ -2778,21 +2829,29 @@ const filteredProducts = products.filter((product) => {
                               </div>
 
                               <div className="text-right shrink-0">
-                                <p className="text-xs text-gray-400">
-                                  Rs{" "}
-                                  {Number(
-                                    item.price
-                                  ).toLocaleString()}{" "}
-                                  ×{" "}
-                                  {
-                                    item.quantity
-                                  }
-                                </p>
+                                {Number(item.price) === 0 || item.name.toLowerCase().includes("free gift") ? (
+                                  <span className="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                    FREE GIFT
+                                  </span>
+                                ) : (
+                                  <>
+                                    <p className="text-xs text-gray-400">
+                                      Rs{" "}
+                                      {Number(
+                                        item.price
+                                      ).toLocaleString()}{" "}
+                                      ×{" "}
+                                      {
+                                        item.quantity
+                                      }
+                                    </p>
 
-                                <p className="font-semibold text-gray-800 mt-1">
-                                  Rs{" "}
-                                  {lineTotal.toLocaleString()}
-                                </p>
+                                    <p className="font-semibold text-gray-800 mt-1">
+                                      Rs{" "}
+                                      {lineTotal.toLocaleString()}
+                                    </p>
+                                  </>
+                                )}
                               </div>
 
                             </div>
@@ -3203,6 +3262,50 @@ const filteredProducts = products.filter((product) => {
                     })
                   }
                 />
+              </div>
+
+              {/* BADGE / GIFT TAG */}
+              <div>
+                <label className="block text-sm font-medium mb-1">
+                  Badge / Gift Tag
+                </label>
+                <input
+                  type="text"
+                  className="w-full border rounded-md px-3 py-2 text-sm"
+                  value={productForm.badge}
+                  onChange={(e) =>
+                    setProductForm({
+                      ...productForm,
+                      badge: e.target.value,
+                    })
+                  }
+                  placeholder="e.g. Free Gift, Bestseller, Trending"
+                />
+                <div className="flex gap-1.5 mt-2 flex-wrap items-center">
+                  <span className="text-[11px] text-gray-500">Quick tags:</span>
+                  {["Free Gift", "Bestseller", "Trending", "New"].map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() =>
+                        setProductForm({
+                          ...productForm,
+                          badge: productForm.badge === tag ? "" : tag,
+                        })
+                      }
+                      className={`text-xs px-2.5 py-0.5 rounded-full border transition ${
+                        productForm.badge === tag
+                          ? "bg-[#5B1A1A] text-white border-[#5B1A1A]"
+                          : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-gray-400 mt-1">
+                  Set badge to &quot;Free Gift&quot; to make this product an eligible selectable gift for customers on orders over Rs. 2,000.
+                </p>
               </div>
 
               {/* VARIANTS */}
@@ -3673,6 +3776,51 @@ const filteredProducts = products.filter((product) => {
                         )
                       )}
                   </select>
+                </div>
+
+                {/* BADGE / GIFT TAG */}
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    Badge / Gift Tag
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full border rounded-md px-3 py-2 text-sm"
+                    value={selectedProduct.badge ?? ""}
+                    onChange={(e) =>
+                      setSelectedProduct({
+                        ...selectedProduct,
+                        badge: e.target.value,
+                      })
+                    }
+                    placeholder="e.g. Free Gift, Bestseller, Trending"
+                  />
+                  <div className="flex gap-1.5 mt-2 flex-wrap items-center">
+                    <span className="text-[11px] text-gray-500">Quick tags:</span>
+                    {["Free Gift", "Bestseller", "Trending", "New"].map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() =>
+                          setSelectedProduct({
+                            ...selectedProduct,
+                            badge:
+                              selectedProduct.badge === tag ? "" : tag,
+                          })
+                        }
+                        className={`text-xs px-2.5 py-0.5 rounded-full border transition ${
+                          selectedProduct.badge === tag
+                            ? "bg-[#5B1A1A] text-white border-[#5B1A1A]"
+                            : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-gray-400 mt-1">
+                    Set badge to &quot;Free Gift&quot; to make this product an eligible selectable gift for customers on orders over Rs. 2,000.
+                  </p>
                 </div>
 
                 {/* VARIANTS */}
